@@ -375,7 +375,7 @@
 
   /* ---------------- views ---------------- */
   function topBar(g, extraLeft) {
-    return '<header class="bar"><div class="bar-left">' + extraLeft + '</div><div class="bar-right">' +
+    return '<header class="bar"><div class="bar-left"><img class="logo" src="icons/logo.png" alt="JI Lacrosse">' + extraLeft + '</div><div class="bar-right">' +
       '<button class="btn-bar" data-act="go" data-arg="roster">' + IC.users + 'Roster</button>' +
       '<button class="btn-bar" data-act="go" data-arg="sheet">' + IC.sheet + 'Scoresheet</button>' +
       '<button class="btn-bar" data-act="go" data-arg="games">' + IC.list + 'Games</button>' +
@@ -522,7 +522,7 @@
         (ng.err ? '<p class="err" style="margin-top:8px">' + esc(ng.err) + '</p>' : '') +
         '<div class="sheet-actions" style="margin-top:12px"><button class="btn-outline" data-act="ngCancel">Cancel</button><button class="btn-primary" style="min-height:52px" data-act="ngCreate">Start game</button></div></div>';
     }
-    return '<header class="bar"><div class="bar-left">' + (g ? '<button class="btn-bar" data-act="go" data-arg="score">← Back to scoring</button>' : '') + '<h1>Games</h1></div><div class="bar-right">' +
+    return '<header class="bar"><div class="bar-left">' + (g ? '<button class="btn-bar" data-act="go" data-arg="score">← Back to scoring</button>' : '') + '<img class="logo" src="icons/logo.png" alt=""><h1>JI Lacrosse Scoring App</h1></div><div class="bar-right">' +
       (g ? '' : '<button class="btn-bar solid" data-act="go" data-arg="learn">' + IC.book + 'Learn to score</button>') + '</div></header>' + backupBanner() +
       '<div class="page" data-keep="games"><div class="page-inner">' + ngHtml +
       (ng ? '' : '<div class="btns"><button class="btn-primary" data-act="ngOpen">+ New game</button></div>') +
@@ -532,7 +532,7 @@
       '<p class="hint" style="margin:8px 0 12px">Last backup: ' + esc(lb) + '</p><div class="btns"><button class="btn-primary" data-act="backup">Back up all games</button><button class="btn-outline" data-act="restore">Restore from a backup file</button></div>' +
       '<input type="file" id="importFile" accept="application/json,.json" hidden></div>' +
       '<div class="card"><div class="card-h"><h2 style="margin:0">Clock time box</h2><div class="pill-group"><button class="pill" aria-pressed="' + !db.showClock + '" data-act="setClock" data-arg="0">Hidden</button><button class="pill" aria-pressed="' + !!db.showClock + '" data-act="setClock" data-arg="1">Shown</button></div></div><p class="hint">When shown, you can type the time left on the game clock with each entry, which also lets the app work out penalty release times. Hidden by default.</p></div>' +
-      '<p class="small">Lacrosse Scorer · works offline once opened. Data stays on this device unless you share a backup.</p>' +
+      '<p class="small">JI Lacrosse Scoring App · works offline once opened. Data stays on this device unless you share a backup.</p>' +
       '</div></div>';
   }
 

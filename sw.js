@@ -1,6 +1,6 @@
 /* Service worker: caches the whole app so it opens and works with no internet.
    Bump VERSION whenever any app file changes so iPads pick up the new files. */
-const VERSION = 'lax-scorer-v3';
+const VERSION = 'lax-scorer-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,8 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/logo.png'
 ];
 
 self.addEventListener('install', (event) => {

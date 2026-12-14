@@ -35,6 +35,7 @@ a { color: var(--navy); }
 .score .dash { opacity: .6; margin: 0 6px; }
 .score .tn { font-size: 15px; font-weight: 600; opacity: .85; max-width: 140px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle; }
 .bar h1 { font-size: 24px; }
+.logo { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; object-fit: cover; }
 .btn-bar { height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--navy-line); background: transparent; color: #fff; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
 .btn-bar.solid { background: #fff; color: var(--navy); border: 0; }
 .seg { display: flex; gap: 4px; background: var(--navy-2); padding: 4px; border-radius: 12px; }

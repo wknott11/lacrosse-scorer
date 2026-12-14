@@ -1,6 +1,6 @@
 {
-  "name": "Lacrosse Scorer",
-  "short_name": "Lax Scorer",
+  "name": "JI Lacrosse Scoring App",
+  "short_name": "JI Lacrosse",
   "description": "Offline lacrosse scoring for the scorer's table.",
   "start_url": "./",
   "scope": "./",
@@ -10,7 +10,6 @@
   "theme_color": "#12263F",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

@@ -1,4 +1,4 @@
-# Lacrosse Scorer
+# JI Lacrosse Scoring App
 
 Offline scoring app for the scorer's table, built for iPad (Safari, Add to Home Screen).
 Plain HTML, CSS and JavaScript: no build step, no server, no accounts.
