@@ -7,21 +7,28 @@
   const STORE_KEY = 'laxScorer.v1';
 
   /* ---------------- events ---------------- */
-  // team: true = team stat, no jersey number needed
-  const EVENTS = [
-    { id: 'goal', name: 'Goal', abbr: 'G · also SH + SOG', info: 'goal' },
-    { id: 'sog', name: 'Shot – saved', abbr: 'SH + SOG', info: 'sog' },
-    { id: 'shot', name: 'Shot – missed', abbr: 'SH (wide, pipe, blocked)', info: 'shot' },
-    { id: 'save', name: 'Save', abbr: 'SV (goalie)', info: 'save' },
+  // The 12 buttons on the scoring screen (prototype layout). team: true = team stat, no jersey needed.
+  const GRID = [
+    { id: 'goal', name: 'Goal', abbr: 'G', info: 'goal' },
+    { id: 'assist', name: 'Assist', abbr: 'A', info: 'assist' },
+    { id: 'shot', name: 'Shot', abbr: 'SH', info: 'shot' },
+    { id: 'save', name: 'Save', abbr: 'SV', info: 'save' },
     { id: 'gb', name: 'Ground ball', abbr: 'GB', info: 'gb' },
-    { id: 'fow', name: 'Faceoff won', abbr: 'FO W', info: 'fo' },
-    { id: 'fol', name: 'Faceoff lost', abbr: 'FO L', info: 'fo' },
+    { id: 'fow', name: 'Faceoff', abbr: 'FO', info: 'fo' },
     { id: 'to', name: 'Turnover', abbr: 'TO', info: 'to' },
-    { id: 'ct', name: 'Caused TO', abbr: 'CT', info: 'ct' },
+    { id: 'ct', name: 'Caused turnover', abbr: 'CT', info: 'ct' },
+    { id: 'clear', name: 'Clear', abbr: 'CLR', info: 'clear', team: true },
     { id: 'pen', name: 'Penalty', abbr: 'PEN', info: 'pen' },
-    { id: 'timeout', name: 'Timeout', abbr: 'Team', info: 'timeout', team: true },
-    { id: 'clr', name: 'Clear ✓', abbr: 'Team', info: 'clear', team: true },
-    { id: 'clrf', name: 'Clear ✗', abbr: 'Team', info: 'clear', team: true }
+    { id: 'emo', name: 'Extra-man', abbr: 'EMO', info: 'emo', team: true },
+    { id: 'sog', name: 'Shot on goal', abbr: 'SOG', info: 'sog' }
+  ];
+  // Every kind of logged entry, with the name shown in lists.
+  const EVENTS = [
+    { id: 'goal', name: 'Goal' }, { id: 'assist', name: 'Assist' }, { id: 'shot', name: 'Shot' }, { id: 'sog', name: 'Shot on goal' },
+    { id: 'save', name: 'Save' }, { id: 'gb', name: 'Ground ball' }, { id: 'fow', name: 'Faceoff won' }, { id: 'fol', name: 'Faceoff lost' },
+    { id: 'to', name: 'Turnover' }, { id: 'ct', name: 'Caused turnover' }, { id: 'pen', name: 'Penalty' },
+    { id: 'timeout', name: 'Timeout', team: true }, { id: 'clr', name: 'Clear ✓', team: true }, { id: 'clrf', name: 'Failed clear', team: true },
+    { id: 'clear', name: 'Clear', team: true }, { id: 'emo', name: 'Extra-man', team: true }
   ];
   const EV = {}; EVENTS.forEach((e) => { EV[e.id] = e; });
   const FOULS_PERSONAL = ['Slashing', 'Tripping', 'Cross-check', 'Illegal body check', 'Unnecessary roughness', 'Unsportsmanlike', 'Illegal stick', 'Illegal equipment', 'Targeting', 'Other personal'];
@@ -73,6 +80,9 @@
   const sortNum = (arr) => arr.slice().sort((a, b) => a.n - b.n);
   const sortRoster = (arr) => arr.slice().sort((a, b) => (Number(b.inHome) - Number(a.inHome)) || (a.n - b.n));
   const lastOf = (g, team, n) => { const p = (g.rosters[team] || []).find((x) => x.n === n); return p ? p.last : ''; };
+  // Assist for a goal: an Assist entry linked to it, or (older data) a number stored on the goal itself.
+  const assistFor = (g, goal) => { if (goal.assist != null) return goal.assist; const a = g.log.find((x) => x.ev === 'assist' && x.goalId === goal.id); return a ? a.n : null; };
+  const goalById = (g, id) => g.log.find((x) => x.id === id && x.ev === 'goal');
   const goals = (g, team, q) => g.log.filter((e) => e.ev === 'goal' && e.team === team && (q == null || e.q === q)).length;
   const fmtS = (t) => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   const periodLen = (g, q) => (q <= 4 ? (g.qLen || 12) : 4) * 60;
@@ -101,7 +111,9 @@
   }
   function entryWhat(e) {
     const ev = EV[e.ev]; let t = ev ? ev.name : e.ev;
-    if (e.ev === 'goal' && e.n != null) t += e.assist != null ? ' (A #' + e.assist + ')' : ' (unassisted)';
+    if (e.ev === 'goal' && game()) { const as = assistFor(game(), e); if (as != null) t += ' (A #' + as + ')'; }
+    if (e.ev === 'assist') { const gl = e.goalId != null ? goalById(game(), e.goalId) : null; t += gl ? ' on #' + (gl.n == null ? 'TEAM' : gl.n) + '’s goal' : ' (no goal linked)'; }
+    if (e.ev === 'emo') t += e.scored ? ' – scored' : ' – no goal';
     if (e.ev === 'pen' && e.pen) t += ' ' + fmtS(e.pen.len) + ' ' + e.pen.foul + (e.pen.rel ? '' : ' NR');
     return t;
   }
@@ -111,7 +123,8 @@
   function toast(msg, warn) {
     ui.toast = { msg, warn: !!warn };
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { ui.toast = null; render(); }, warn ? 7000 : 2500);
+    // Remove only the toast element so a field being typed in keeps focus.
+    toastTimer = setTimeout(() => { ui.toast = null; const el = root.querySelector('.toast'); if (el) el.remove(); }, warn ? 7000 : 2500);
   }
 
   /* ---------------- stats ---------------- */
@@ -119,10 +132,10 @@
     const rows = {};
     const row = (n) => rows[n] || (rows[n] = { n, g: 0, a: 0, sh: 0, sog: 0, sv: 0, gb: 0, fow: 0, fol: 0, to: 0, ct: 0, penN: 0, penS: 0 });
     sortNum(g.rosters[team]).forEach((p) => row(p.n));
-    const tot = { n: 'TEAM', g: 0, a: 0, sh: 0, sog: 0, sv: 0, gb: 0, fow: 0, fol: 0, to: 0, ct: 0, penN: 0, penS: 0, clr: 0, clrf: 0, tmo: 0 };
+    const tot = { n: 'TEAM', g: 0, a: 0, sh: 0, sog: 0, sv: 0, gb: 0, fow: 0, fol: 0, to: 0, ct: 0, penN: 0, penS: 0, clr: 0, clrf: 0, tmo: 0, emo: 0, emoG: 0 };
     const add = (r, k, v) => { if (r) r[k] += v; tot[k] += v; };
     g.log.forEach((e) => {
-      if (e.team === team && e.ev === 'goal' && e.assist != null) add(row(e.assist), 'a', 1);
+      if (e.team === team && e.ev === 'goal' && e.assist != null) add(row(e.assist), 'a', 1); // older data
       if (e.team !== team) return;
       const r = e.n == null ? null : row(e.n);
       switch (e.ev) {
@@ -139,6 +152,8 @@
         case 'clr': tot.clr++; break;
         case 'clrf': tot.clrf++; break;
         case 'timeout': tot.tmo++; break;
+        case 'assist': add(r, 'a', 1); break;
+        case 'emo': tot.emo++; if (e.scored) tot.emoG++; break;
       }
     });
     // own goals with TEAM have no shooter: do not count as team shots
@@ -177,7 +192,20 @@
     if (pt.sec != null && pt.sec > periodLen(g, q)) { toast('Clock time is longer than the period (' + fmtS(periodLen(g, q)) + ').', true); return; }
     const old = ui.editId ? g.log.find((x) => x.id === ui.editId) : null;
     const e = { id: old ? old.id : null, team: ui.team, q, t: pt.sec, n: evd.team || ui.jersey === 'T' ? null : ui.jersey, ev: ui.ev, ts: old ? old.ts : Date.now() };
-    if (e.ev === 'goal' && e.n != null) { ui.modal = { type: 'assist', entry: e, assist: old && old.ev === 'goal' ? old.assist : undefined }; render(); return; }
+    if (old && old.ev === 'goal' && e.ev === 'goal' && old.assist != null) e.assist = old.assist;
+    if (e.ev === 'assist') {
+      if (old && old.ev === 'assist' && old.team === e.team) e.goalId = old.goalId;
+      else {
+        const linked = new Set(g.log.filter((x) => x.ev === 'assist' && x.goalId != null && x.id !== e.id).map((x) => x.goalId));
+        const gl = g.log.find((x) => x.ev === 'goal' && x.team === e.team && x.assist == null && !linked.has(x.id));
+        e.goalId = gl ? gl.id : null;
+        if (gl && gl.n === e.n) { toast('#' + e.n + ' scored that goal; a player cannot assist his own goal.', true); render(); return; }
+      }
+      if (e.goalId == null) { toast('Not logged: no ' + teamName(g, e.team) + ' goal without an assist to link it to. Log the goal first, then the assist.', true); render(); return; }
+      else if (e.t == null) { const gl = goalById(g, e.goalId); if (gl) { e.t = gl.t; e.q = gl.q; } }
+    }
+    if (ui.ev === 'clear') { ui.modal = { type: 'result', entry: e, title: 'Clear · ' + teamName(g, e.team), yes: 'Successful', no: 'Failed', kind: 'clear', cur: old ? (old.ev === 'clr') : null }; render(); return; }
+    if (ui.ev === 'emo') { ui.modal = { type: 'result', entry: e, title: 'Extra-man · ' + teamName(g, e.team) + ' man-up', yes: 'Scored', no: 'No goal', kind: 'emo', cur: old ? !!old.scored : null }; render(); return; }
     if (e.ev === 'pen') {
       const op = old && old.pen ? old.pen : null;
       ui.modal = { type: 'pen', entry: e, foul: op ? op.foul : '', len: op ? op.len : 0, rel: op ? op.rel : true, err: '' };
@@ -250,7 +278,7 @@
     L(['Team'].concat(qs.map(qLabel), ['Final']));
     ['home', 'away'].forEach((t) => L([teamName(g, t)].concat(qs.map((q) => goals(g, t, q)), [goals(g, t)])));
     L([]); L(['Scoring summary']); L(['Period', 'Time left', 'Team', 'Scorer', 'Assist']);
-    g.log.slice().reverse().filter((e) => e.ev === 'goal').forEach((e) => L([qLabel(e.q), e.t != null ? fmtS(e.t) : '', teamName(g, e.team), e.n == null ? 'TEAM' : e.n, e.assist != null ? e.assist : '']));
+    g.log.slice().reverse().filter((e) => e.ev === 'goal').forEach((e) => L([qLabel(e.q), e.t != null ? fmtS(e.t) : '', teamName(g, e.team), e.n == null ? 'TEAM' : e.n, assistFor(g, e) != null ? assistFor(g, e) : '']));
     L([]); L(['Penalties']); L(['Period', 'Time left', 'Team', 'Number', 'Foul', 'Length', 'Releasable', 'Release time']);
     g.log.slice().reverse().filter((e) => e.ev === 'pen').forEach((e) => L([qLabel(e.q), e.t != null ? fmtS(e.t) : '', teamName(g, e.team), e.n == null ? 'TEAM' : e.n, e.pen ? e.pen.foul : '', e.pen ? fmtS(e.pen.len) : '', e.pen && e.pen.rel ? 'Yes' : 'No', e.pen && e.pen.release ? e.pen.release : '']));
     ['home', 'away'].forEach((t) => {
@@ -259,7 +287,7 @@
       L(['Number', 'Name', 'G', 'A', 'Pts', 'Sh', 'SOG', 'GB', 'FO W', 'FO L', 'TO', 'CT', 'Saves', 'Pen', 'Pen time']);
       st.rows.forEach((r) => { const p = g.rosters[t].find((x) => x.n === r.n); L([r.n, p ? [p.first, p.last].filter(Boolean).join(' ') : '', r.g, r.a, r.g + r.a, r.sh, r.sog, r.gb, r.fow, r.fol, r.to, r.ct, r.sv, r.penN, fmtS(r.penS)]); });
       const T = st.tot; L(['Total', '', T.g, T.a, T.g + T.a, T.sh, T.sog, T.gb, T.fow, T.fol, T.to, T.ct, T.sv, T.penN, fmtS(T.penS)]);
-      L(['Clears', T.clr + ' of ' + (T.clr + T.clrf)]); L(['Timeouts', T.tmo]);
+      L(['Clears', T.clr + ' of ' + (T.clr + T.clrf)]); L(['Extra-man goals', T.emoG + ' of ' + T.emo]); L(['Timeouts', T.tmo]);
     });
     L([]); L(['Full log (oldest first)']); L(['Period', 'Time left', 'Team', 'Number', 'Event', 'Detail']);
     g.log.slice().reverse().forEach((e) => L([qLabel(e.q), e.t != null ? fmtS(e.t) : '', teamName(g, e.team), e.n == null ? '' : e.n, EV[e.ev] ? EV[e.ev].name : e.ev, entryWhat(e)]));
@@ -317,7 +345,7 @@
       '<button class="icon-btn" data-act="edit" data-arg="' + e.id + '" aria-label="Edit ' + esc(entryWhat(e)) + '">' + IC.edit + '</button>' +
       '<button class="icon-btn danger" data-act="del" data-arg="' + e.id + '" aria-label="Delete ' + esc(entryWhat(e)) + '">' + IC.x + '</button></div>').join('');
 
-    const evs = EVENTS.map((e) => '<div class="ev" data-on="' + (ui.ev === e.id ? 1 : 0) + '"><button class="ev-main" data-act="ev" data-arg="' + e.id + '"><span class="ev-name">' + esc(e.name) + '</span><span class="ev-abbr">' + esc(e.abbr) + '</span></button>' +
+    const evs = GRID.map((e) => '<div class="ev" data-on="' + (ui.ev === e.id ? 1 : 0) + '"><button class="ev-main" data-act="ev" data-arg="' + e.id + '"><span class="ev-name">' + esc(e.name) + '</span><span class="ev-abbr">' + esc(e.abbr) + '</span></button>' +
       '<button class="ev-info" data-act="info" data-arg="' + e.info + '" aria-label="What counts as ' + esc(e.name) + '">' + IC.info + '</button></div>').join('');
 
     let pend;
@@ -333,7 +361,7 @@
       '<section class="col-left"><div class="step-h"><h2>1 · Team and jersey</h2><div class="pill-group" role="group" aria-label="Team">' + teamBtns + '</div></div>' +
       '<div class="jersey-grid" data-keep="jg">' + jg + '</div>' +
       '<div class="recent"><div class="recent-h"><h2>Last 5 entries</h2><span class="hint">' + g.log.length + ' this game</span></div>' + (recent || '<p class="hint" style="padding:8px 0">Nothing logged yet.</p>') + '</div></section>' +
-      '<section class="col-right"><div class="step-h"><h2>2 · Tap the event</h2><span class="hint">Tap <b>i</b> for the rule</span></div>' +
+      '<section class="col-right"><div class="step-h"><h2>2 · Tap the event</h2><span style="display:flex;align-items:center;gap:12px"><span class="hint">Tap <b>i</b> for the rule</span><button class="pill" aria-pressed="' + (ui.ev === 'timeout') + '" data-act="ev" data-arg="timeout">Timeout</button></span></div>' +
       '<div class="ev-grid">' + evs + '</div>' +
       '<div class="enter-row">' +
       (ui.editId ? '<button class="btn-outline" data-act="cancelEdit">Cancel</button>' : '') +
@@ -368,7 +396,7 @@
     const name = (n) => { const p = g.rosters[team].find((x) => x.n === n); return p ? [p.first, p.last].filter(Boolean).join(' ') : ''; };
     const tr = (r, nm, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + r.n + '</td><td class="l">' + esc(nm) + '</td><td>' + r.g + '</td><td>' + r.a + '</td><td>' + (r.g + r.a) + '</td><td>' + r.sh + '</td><td>' + r.sog + '</td><td>' + r.gb + '</td><td>' + r.fow + '-' + r.fol + '</td><td>' + r.to + '</td><td>' + r.ct + '</td><td>' + r.sv + '</td><td>' + r.penN + (r.penS ? ' / ' + fmtS(r.penS) : '') + '</td></tr>';
     const T = st.tot;
-    return '<div class="card"><div class="card-h"><h3>' + esc(teamName(g, team)) + ' · player stats</h3><span class="hint">Clears ' + T.clr + ' of ' + (T.clr + T.clrf) + ' · Timeouts ' + T.tmo + '</span></div><div class="tbl-wrap"><table class="sheet-t"><thead><tr><th>#</th><th class="l">Name</th><th>G</th><th>A</th><th>Pts</th><th>Sh</th><th>SOG</th><th>GB</th><th>FO W-L</th><th>TO</th><th>CT</th><th>Sv</th><th>Pen / time</th></tr></thead><tbody>' +
+    return '<div class="card"><div class="card-h"><h3>' + esc(teamName(g, team)) + ' · player stats</h3><span class="hint">Clears ' + T.clr + ' of ' + (T.clr + T.clrf) + ' · Extra-man ' + T.emoG + ' of ' + T.emo + ' · Timeouts ' + T.tmo + '</span></div><div class="tbl-wrap"><table class="sheet-t"><thead><tr><th>#</th><th class="l">Name</th><th>G</th><th>A</th><th>Pts</th><th>Sh</th><th>SOG</th><th>GB</th><th>FO W-L</th><th>TO</th><th>CT</th><th>Sv</th><th>Pen / time</th></tr></thead><tbody>' +
       st.rows.map((r) => tr(r, name(r.n))).join('') + tr(T, 'Total (incl. TEAM)', 'tot') + '</tbody></table></div></div>';
   }
 
@@ -376,7 +404,7 @@
     const qs = periods(g);
     const scoreRows = ['home', 'away'].map((t) => '<tr><td class="l"><b>' + esc(teamName(g, t)) + '</b></td>' + qs.map((q) => '<td>' + goals(g, t, q) + '</td>').join('') + '<td><b>' + goals(g, t) + '</b></td></tr>').join('');
     const chron = g.log.slice().reverse();
-    const goalRows = chron.filter((e) => e.ev === 'goal').map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + qLabel(e.q) + '</td><td>' + (e.t != null ? fmtS(e.t) : '') + '</td><td class="l">' + esc(teamName(g, e.team)) + '</td><td>' + (e.n == null ? 'TEAM' : e.n) + '</td><td>' + (e.assist != null ? e.assist : e.n == null ? '' : '—') + '</td></tr>').join('');
+    const goalRows = chron.filter((e) => e.ev === 'goal').map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + qLabel(e.q) + '</td><td>' + (e.t != null ? fmtS(e.t) : '') + '</td><td class="l">' + esc(teamName(g, e.team)) + '</td><td>' + (e.n == null ? 'TEAM' : e.n) + '</td><td>' + (assistFor(g, e) != null ? assistFor(g, e) : e.n == null ? '' : '—') + '</td></tr>').join('');
     const penRows = chron.filter((e) => e.ev === 'pen').map((e) => '<tr><td>' + qLabel(e.q) + '</td><td>' + (e.t != null ? fmtS(e.t) : '') + '</td><td class="l">' + esc(teamName(g, e.team)) + '</td><td>' + (e.n == null ? 'TEAM' : e.n) + '</td><td class="l">' + esc(e.pen ? e.pen.foul : '') + '</td><td>' + (e.pen ? fmtS(e.pen.len) : '') + '</td><td>' + (e.pen && e.pen.rel ? 'R' : 'NR') + '</td><td>' + esc(e.pen && e.pen.release ? e.pen.release : '') + '</td></tr>').join('');
     const tmoRows = chron.filter((e) => e.ev === 'timeout').map((e) => '<tr><td>' + qLabel(e.q) + '</td><td>' + (e.t != null ? fmtS(e.t) : '') + '</td><td class="l">' + esc(teamName(g, e.team)) + '</td></tr>').join('');
     const logRows = g.log.map((e) => '<div class="row" style="background:var(--ground)"><span class="when">' + esc(entryWhen(e)) + '</span><span class="who" style="width:180px">' + esc(entryWho(g, e)) + '</span><span class="what">' + esc(entryWhat(e)) + '</span>' +
@@ -469,6 +497,9 @@
         (rel ? '<p class="box-blue" style="font-size:16px">Release at <b>' + rel + '</b> (from the clock time you typed; ends early on a goal if releasable).</p>' : '<p class="hint">Type the clock time before tapping Enter to get a release time.</p>') +
         (m.err ? '<p class="err">' + esc(m.err) + '</p>' : '') +
         '<div class="sheet-actions"><button class="btn-outline" data-act="closeModal">Cancel</button><button class="btn-primary" style="min-height:52px" data-act="penSave">Save penalty</button></div>';
+    } else if (m.type === 'result') {
+      inner = head(m.title) + '<div class="opt-grid wide"><button class="opt" style="min-height:64px;font-size:18px" aria-pressed="' + (m.cur === true) + '" data-act="resultPick" data-arg="1">' + esc(m.yes) + '</button><button class="opt" style="min-height:64px;font-size:18px" aria-pressed="' + (m.cur === false) + '" data-act="resultPick" data-arg="0">' + esc(m.no) + '</button></div>' +
+        '<div class="sheet-actions"><button class="btn-outline" data-act="closeModal">Cancel</button></div>';
     } else if (m.type === 'addNum') {
       inner = head('Add a number · ' + teamName(g, ui.team)) + '<p class="hint">Adds the number to this game’s roster so you can tap it. Add a name later in Roster.</p>' +
         '<div class="field" style="max-width:200px"><label for="add-num">Jersey number</label><input id="add-num" inputmode="numeric" maxlength="2" data-bind="modal.val" value="' + esc(m.val || '') + '"></div>' +
@@ -522,6 +553,12 @@
     team(arg) { if (ui.team !== arg) { ui.team = arg; ui.jersey = null; } },
     jersey(arg) { ui.jersey = arg === 'T' ? 'T' : +arg; },
     ev(arg) { ui.ev = arg; },
+    resultPick(arg) {
+      const m = ui.modal; const e = m.entry; const yes = arg === '1';
+      if (m.kind === 'clear') e.ev = yes ? 'clr' : 'clrf';
+      else { e.ev = 'emo'; e.scored = yes; }
+      commit(e); return false;
+    },
     info(arg) { ui.modal = { type: 'info', id: arg }; },
     openLesson(arg) { ui.modal = null; ui.screen = 'learn'; ui.learn.sec = arg === 'pen' ? 'pen' : 'stats'; },
     closeModal() { ui.modal = null; },
@@ -530,7 +567,7 @@
     cancelEdit() { ui.editId = null; ui.editQ = null; ui.ev = null; ui.jersey = null; ui.timeStr = ''; },
     edit(arg) {
       const g = game(); const e = g.log.find((x) => x.id === +arg); if (!e) return;
-      ui.screen = 'score'; ui.editId = e.id; ui.editQ = e.q; ui.team = e.team; ui.ev = e.ev;
+      ui.screen = 'score'; ui.editId = e.id; ui.editQ = e.q; ui.team = e.team; ui.ev = e.ev === 'clr' || e.ev === 'clrf' ? 'clear' : e.ev;
       ui.jersey = EV[e.ev] && EV[e.ev].team ? null : e.n == null ? 'T' : e.n;
       ui.timeStr = e.t != null ? fmtS(e.t) : '';
     },

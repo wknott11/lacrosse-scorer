@@ -5,7 +5,8 @@ Plain HTML, CSS and JavaScript: no build step, no server, no accounts.
 
 ## What it does
 - **Scoring screen:** pick the team, tap a jersey (or TEAM), tap the event, optionally type the clock (e.g. `741`), tap Enter.
-  - Goal asks for the assist; Faceoff won asks who lost; Penalty asks foul, length and releasable, and shows the release time.
+  - 12 event buttons: Goal, Assist, Shot, Save, Ground ball, Faceoff, Turnover, Caused turnover, Clear, Penalty, Extra-man, Shot on goal, plus a Timeout button.
+  - Assist links to the team's latest unassisted goal; Faceoff asks who lost; Clear and Extra-man ask for the result; Penalty asks foul, length and releasable, and shows the release time.
   - Last 5 entries with edit (pencil) and delete (X). Quarter buttons plus +OT.
   - Warnings for 5:00 of personal fouls, 2 unsportsmanlike, and too many timeouts.
 - **Roster:** Home/Away players with number, name, position and in-home flag. "+ #" adds a number mid-game.
