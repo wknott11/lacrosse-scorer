@@ -1,6 +1,6 @@
 /* Service worker: caches the whole app so it opens and works with no internet.
    Bump VERSION whenever any app file changes so iPads pick up the new files. */
-const VERSION = 'lax-scorer-v5';
+const VERSION = 'lax-scorer-v6';
 const ASSETS = [
   './',
   './index.html',

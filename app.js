@@ -37,17 +37,18 @@
 
   /* ---------------- storage ---------------- */
   const DEFAULT_TEAM = 'James Island';
-  // Placeholder roster (from the prototype) used until a real roster is loaded on this device.
-  const PLACEHOLDER = [[1, 'A'], [2, 'M'], [3, 'G'], [5, 'M'], [7, 'M'], [8, 'D'], [9, 'D'], [11, 'M'], [12, 'M'], [14, 'M'], [15, 'M'], [18, 'M'], [20, 'A'], [22, 'A'], [24, 'D'], [27, 'D'], [30, 'A', 1], [32, 'M'], [34, 'A'], [41, 'A']];
-  const placeholderPlayers = () => PLACEHOLDER.map(([n, pos, ih]) => ({ id: 'ph' + n + '-' + Math.random().toString(36).slice(2, 6), n, first: '', last: 'Knott', pos, inHome: !!ih, placeholder: true }));
+  // Built-in James Island numbers and positions (no names: this file is public). Used until a device
+  // has its own saved roster; names are added on each device (Games > Edit saved roster, or restore a backup).
+  const PLACEHOLDER = [[1, 'A'], [5, 'A'], [7, 'A'], [10, 'M'], [11, 'D'], [13, 'A'], [14, 'A'], [15, 'A'], [16, 'A'], [20, 'D'], [21, 'M'], [22, 'M'], [23, 'M'], [30, 'D'], [33, 'A'], [34, 'D'], [35, 'D'], [40, 'G']];
+  const placeholderPlayers = () => PLACEHOLDER.map(([n, pos, ih]) => ({ id: 'ph' + n + '-' + Math.random().toString(36).slice(2, 6), n, first: '', last: '', pos, inHome: !!ih, placeholder: true }));
   // A device with no saved roster gets the placeholder roster, and any game of ours with an empty roster
   // and nothing logged yet picks it up, so jersey buttons always show.
   function seedMyTeam(d) {
-    if (!d.myTeam.players.length) d.myTeam.players = placeholderPlayers();
+    if (d.myTeam.players.every((p) => p.placeholder)) d.myTeam.players = placeholderPlayers();
     Object.values(d.games || {}).forEach((g) => {
       ['home', 'away'].forEach((t) => {
         const nm = t === 'home' ? g.homeName : g.awayName;
-        if (nm === d.myTeam.name && g.rosters && !g.rosters[t].length && !g.log.length) g.rosters[t] = d.myTeam.players.map((p) => Object.assign({}, p, { id: Math.random().toString(36).slice(2, 10) }));
+        if (nm === d.myTeam.name && g.rosters && g.rosters[t].every((p) => p.placeholder) && !g.log.length) g.rosters[t] = d.myTeam.players.map((p) => Object.assign({}, p, { id: Math.random().toString(36).slice(2, 10) }));
       });
     });
   }
@@ -541,7 +542,7 @@
       (g ? '' : '<button class="btn-bar solid" data-act="go" data-arg="learn">' + IC.book + 'Learn to score</button>') + '</div></header>' + backupBanner() +
       '<div class="page" data-keep="games"><div class="page-inner">' + ngHtml +
       (ng ? '' : '<div class="btns"><button class="btn-primary" data-act="ngOpen">+ New game</button></div>') +
-      '<div class="card"><div class="card-h"><h2 style="margin:0">My team: ' + esc(db.myTeam.name) + '</h2><button class="btn-outline" style="min-height:48px" data-act="openMyTeam">Edit saved roster</button></div><p class="hint">' + (db.myTeam.players.some((p) => p.placeholder) ? 'Using a placeholder roster (numbers only, last name “Knott”). When the real roster is out, tap Edit saved roster, then Load from a file or Paste a list.' : db.myTeam.players.length + ' players saved on this device. New games start with this roster.') + '</p></div>' +
+      '<div class="card"><div class="card-h"><h2 style="margin:0">My team: ' + esc(db.myTeam.name) + '</h2><button class="btn-outline" style="min-height:48px" data-act="openMyTeam">Edit saved roster</button></div><p class="hint">' + (db.myTeam.players.some((p) => p.placeholder) ? 'Using the built-in James Island numbers (no names on this device yet). To add names, restore a backup from the device that has them, or tap Edit saved roster.' : db.myTeam.players.length + ' players saved on this device. New games start with this roster.') + '</p></div>' +
       '<div class="card"><h2>Saved games</h2>' + (rows || '<p class="hint">No games yet. Tap New game to start.</p>') + '</div>' +
       '<div class="card"><h2>Backup</h2><p style="font-size:15px;line-height:1.5">Games are saved on this iPad as you go, even with no internet. To protect them if the iPad is lost, reset, or the app is deleted, make a backup file and keep it in Files, iCloud Drive or email.</p>' +
       '<p class="hint" style="margin:8px 0 12px">Last backup: ' + esc(lb) + '</p><div class="btns"><button class="btn-primary" data-act="backup">Back up all games</button><button class="btn-outline" data-act="restore">Restore from a backup file</button></div>' +
