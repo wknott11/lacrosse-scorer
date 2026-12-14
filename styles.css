@@ -192,7 +192,7 @@ table.sheet-t { width: 100%; border-collapse: collapse; font-size: 14px; }
 @media (max-width: 1000px) {
   .score-body, .roster-body { flex-direction: column; overflow-y: auto; }
   .col-left { width: auto; }
-  .jersey-grid { max-height: 300px; flex: none; }
+  .jersey-grid { max-height: none; overflow: visible; flex: none; }
   .roster-form { width: auto; }
   .learn { flex-direction: column; }
   .learn-nav { width: auto; flex-direction: row; flex-wrap: wrap; }
